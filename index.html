@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Courtroom — Plead Your Case</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2a;
+      --border: #243049;
+      --gold: #f59e0b;
+      --red: #ef4444;
+      --green: #10b981;
+      --blue: #38bdf8;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); margin: 0; padding: 24px 16px; }
+    .container { max-width: 780px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 20px; position: relative; }
+    h1 { color: var(--gold); margin: 0 0 6px; font-size: 2rem; letter-spacing: 0.5px; }
+    .subtitle { color: var(--muted); margin: 0 0 12px; font-size: 0.95rem; }
+    .audio-bar { display: flex; justify-content: center; gap: 10px; }
+    .audio-toggle {
+      background: #1e293b; color: var(--gold); border: 1px solid var(--gold);
+      padding: 6px 14px; border-radius: 999px; cursor: pointer; font-size: 0.82rem; font-weight: 600;
+    }
+    .audio-toggle.muted { color: var(--muted); border-color: #334155; }
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; justify-content: center; }
+    .preset-btn {
+      background: #1e293b; color: var(--blue); border: 1px solid #334155;
+      padding: 6px 12px; border-radius: 999px; cursor: pointer; font-size: 0.82rem;
+    }
+    .preset-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; margin-bottom: 20px;
+    }
+    label { display: block; font-weight: 600; margin-bottom: 6px; color: #cbd5e1; font-size: 0.9rem; }
+    input, textarea {
+      width: 100%; background: #090d16; color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px; font-size: 0.95rem; margin-bottom: 14px;
+    }
+    input:focus, textarea:focus { outline: none; border-color: var(--gold); }
+    .btn {
+      background: var(--gold); color: #0b0f19; border: none; padding: 12px 20px;
+      font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.95rem; width: 100%;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-row { display: flex; gap: 10px; margin-top: 16px; }
+    .btn-secondary {
+      background: #1e293b; color: var(--text); border: 1px solid #334155;
+      padding: 11px 16px; font-weight: 600; border-radius: 8px; cursor: pointer; flex: 1;
+    }
+    .btn-secondary:hover { border-color: var(--gold); color: var(--gold); }
+    .meter-wrap { margin: 14px 0 18px; }
+    .meter-label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 6px; }
+    .meter-bar { height: 12px; background: #1e293b; border-radius: 999px; overflow: hidden; }
+    .meter-fill { height: 100%; background: linear-gradient(90deg, var(--red), var(--gold), var(--green)); transition: width 0.6s ease; }
+    .dialogue {
+      border-left: 4px solid var(--red); padding: 12px 14px; background: #1a1523;
+      border-radius: 0 8px 8px 0; margin-bottom: 14px; transition: box-shadow 0.3s ease;
+    }
+    .dialogue.judge { border-left-color: var(--gold); background: #1c1a17; }
+    .dialogue.speaking { box-shadow: 0 0 16px rgba(245, 158, 11, 0.35); }
+    .role-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .role-tag { font-size: 0.75rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+    .mini-play {
+      background: transparent; border: 1px solid #334155; color: var(--muted);
+      border-radius: 6px; padding: 2px 8px; font-size: 0.75rem; cursor: pointer;
+    }
+    .mini-play:hover { color: var(--gold); border-color: var(--gold); }
+    .verdict-box { text-align: center; padding: 20px; border-radius: 12px; border: 2px solid var(--gold); background: #111827; }
+    .stamp {
+      display: inline-block; padding: 6px 18px; border: 3px solid; border-radius: 8px;
+      font-size: 1.45rem; font-weight: 900; letter-spacing: 2px; transform: rotate(-2deg); margin-bottom: 10px;
+      animation: slam 0.35s cubic-bezier(0.2, 1.5, 0.4, 1);
+    }
+    @keyframes slam {
+      0% { transform: scale(2.2) rotate(-8deg); opacity: 0; }
+      100% { transform: scale(1) rotate(-2deg); opacity: 1; }
+    }
+    .stamp.win { color: var(--green); border-color: var(--green); }
+    .stamp.lose { color: var(--red); border-color: var(--red); }
+    .docket-item { border-bottom: 1px solid var(--border); padding: 12px 0; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+    .docket-item:last-child { border-bottom: none; }
+    .upvote-btn { background: #1e293b; color: var(--text); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>⚖️ AI COURTROOM: OBJECTION!</h1>
+      <p class="subtitle">Face a ruthless AI Prosecutor & Judge with live courtroom audio & voice rulings.</p>
+      <div class="audio-bar">
+        <button id="audioToggleBtn" class="audio-toggle" onclick="toggleAudio()">🔊 Voice & SFX: ON</button>
+      </div>
+    </header>
+
+    <!-- STEP 1: FILE CASE -->
+    <div id="step1" class="panel">
+      <label>Quick-Pick a Viral Case (or write your own below):</label>
+      <div class="presets">
+        <button class="preset-btn" onclick="fillPreset('Using Light Mode in an IDE after 8 PM', 'White backgrounds burn retinas and violate basic developer safety laws.')">☀️ Light Mode Crime</button>
+        <button class="preset-btn" onclick="fillPreset('Skipping college lectures to build real projects', 'Textbooks are 10 years behind while shipping real code gets you hired.')">🎓 Skipping Class</button>
+        <button class="preset-btn" onclick="fillPreset('Pushing straight to main without testing on Friday at 5 PM', 'If it compiles on my laptop, it will survive production traffic.')">🚀 Friday 5 PM Deploy</button>
+        <button class="preset-btn" onclick="fillPreset('AI will replace junior backend engineers by 2028', 'LLMs already write boilerplate CRUD faster than interns.')">🤖 AI vs Devs</button>
+      </div>
+
+      <label>The Charge / Dispute</label>
+      <input id="charge" placeholder="e.g. Who is right: Tabs vs Spaces?" />
+
+      <label>Your Opening Statement (Plead your case!)</label>
+      <textarea id="opening" rows="3" placeholder="Present your strongest argument before the Prosecutor tears it apart..."></textarea>
+
+      <button id="startBtn" class="btn" onclick="startTrial()">🔨 Enter Courtroom</button>
+    </div>
+
+    <!-- STEP 2: CROSS-EXAMINATION -->
+    <div id="step2" class="panel hidden">
+      <div style="display:flex; justify-content:space-between; color:var(--muted); font-size:0.85rem;">
+        <span id="caseBadge">CASE #---</span>
+        <span>ROUND 2 OF 2: CROSS-EXAMINATION</span>
+      </div>
+
+      <div class="meter-wrap">
+        <div class="meter-label">
+          <span>Jury Credibility Meter</span>
+          <strong id="credText">50%</strong>
+        </div>
+        <div class="meter-bar"><div id="credFill" class="meter-fill" style="width:50%"></div></div>
+      </div>
+
+      <div id="prosecutorBox" class="dialogue">
+        <div class="role-header">
+          <span class="role-tag" style="color:var(--red)">🔥 Prosecutor's Attack</span>
+          <button class="mini-play" onclick="speakRoundOne()">🔊 Replay Audio</button>
+        </div>
+        <div id="prosecutorText"></div>
+      </div>
+
+      <div id="judgeBox" class="dialogue judge">
+        <div class="role-header">
+          <span class="role-tag" style="color:var(--gold)">⚖️ Judge's Demand</span>
+        </div>
+        <div id="judgeText"></div>
+      </div>
+
+      <label>Your Final Rebuttal (Answer the Judge & crush the Prosecutor!)</label>
+      <textarea id="rebuttal" rows="3" placeholder="Objection, Your Honor! Here is why the Prosecutor is wrong..."></textarea>
+      <button id="verdictBtn" class="btn" onclick="submitRebuttal()">⚡ Deliver Final Rebuttal</button>
+    </div>
+
+    <!-- STEP 3: VERDICT -->
+    <div id="step3" class="panel hidden">
+      <div class="verdict-box">
+        <div id="verdictStamp" class="stamp">NOT GUILTY</div>
+        <div style="margin-bottom:8px; color:var(--muted);" id="finalScoreText">Final Credibility: 88%</div>
+        <p id="judgeRemarks" style="line-height:1.55; margin:12px 0;"></p>
+        <div style="background:#090d16; padding:12px; border-radius:8px; color:var(--gold); font-weight:600;" id="sentenceText"></div>
+        <div class="btn-row">
+          <button class="btn-secondary" onclick="speakVerdict()">🗣️ Replay Ruling</button>
+          <button class="btn-secondary" id="copyBtn" onclick="copyVerdict()">📋 Share Verdict</button>
+          <button class="btn-secondary" onclick="resetTrial()">⚖️ New Case</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PUBLIC DOCKET LEADERBOARD -->
+    <div class="panel">
+      <h3 style="margin:0 0 10px; color:var(--gold);">📜 Recent Public Court Rulings</h3>
+      <div id="docketList" style="color:var(--muted); font-size:0.9rem;">Loading recent trials...</div>
+    </div>
+  </div>
+
+  <script>
+    let currentCaseId = null;
+    let audioEnabled = true;
+    let lastRoundOneData = null;
+    let lastVerdictData = null;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function toggleAudio() {
+      audioEnabled = !audioEnabled;
+      const btn = document.getElementById('audioToggleBtn');
+      btn.innerText = audioEnabled ? '🔊 Voice & SFX: ON' : '🔇 Voice & SFX: OFF';
+      btn.classList.toggle('muted', !audioEnabled);
+      if (!audioEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    // --- Synthesized Courtroom Sound Effects (Web Audio API) ---
+    function playGavel() {
+      if (!audioEnabled) return;
+      const ctx = getAudioCtx();
+      const now = ctx.currentTime;
+
+      // Double wood gavel knock (knock-knock!)
+      [0, 0.16].forEach((offset, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(idx === 0 ? 155 : 135, now + offset);
+        osc.frequency.exponentialRampToValueAtTime(42, now + offset + 0.14);
+
+        gain.gain.setValueAtTime(0.7, now + offset);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.16);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.17);
+      });
+    }
+
+    function playObjectionSting() {
+      if (!audioEnabled) return;
+      const ctx = getAudioCtx();
+      const now = ctx.currentTime;
+      // Dramatic minor courtroom stinger
+      [220, 261.63, 329.63].forEach((freq) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.56);
+      });
+    }
+
+    function playVerdictSound(isWin) {
+      if (!audioEnabled) return;
+      const ctx = getAudioCtx();
+      const now = ctx.currentTime;
+      const notes = isWin ? [261.63, 329.63, 392.0, 523.25] : [146.83, 138.59, 110.0];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = isWin ? 'triangle' : 'sawtooth';
+        osc.frequency.setValueAtTime(freq, now + i * 0.12);
+        gain.gain.setValueAtTime(0.18, now + i * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.5);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + i * 0.12);
+        osc.stop(now + i * 0.12 + 0.52);
+      });
+    }
+
+    // --- Persona Voice Acting (Web Speech API) ---
+    function pickVoice(preferFemaleOrSharp) {
+      const voices = window.speechSynthesis.getVoices();
+      if (!voices.length) return null;
+      const enVoices = voices.filter(v => v.lang.startsWith('en'));
+      if (preferFemaleOrSharp) {
+        return enVoices.find(v => /Aria|Jenny|Zira|Google UK English Female|Samantha/i.test(v.name)) || enVoices[0];
+      }
+      return enVoices.find(v => /Guy|Christopher|Daniel|David|Google UK English Male|Alex/i.test(v.name)) || enVoices[0];
+    }
+
+    function speakSequence(utterances) {
+      if (!audioEnabled || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+
+      let index = 0;
+      function next() {
+        if (index >= utterances.length || !audioEnabled) return;
+        const item = utterances[index++];
+        const u = new SpeechSynthesisUtterance(item.text);
+        const voice = pickVoice(item.sharp);
+        if (voice) u.voice = voice;
+        u.rate = item.rate;
+        u.pitch = item.pitch;
+
+        if (item.highlightId) {
+          document.getElementById(item.highlightId)?.classList.add('speaking');
+        }
+        u.onend = () => {
+          if (item.highlightId) {
+            document.getElementById(item.highlightId)?.classList.remove('speaking');
+          }
+          next();
+        };
+        window.speechSynthesis.speak(u);
+      }
+      next();
+    }
+
+    function speakRoundOne() {
+      if (!lastRoundOneData) return;
+      speakSequence([
+        {
+          text: 'Objection! ' + lastRoundOneData.prosecutor_attack,
+          sharp: true, rate: 1.12, pitch: 1.15, highlightId: 'prosecutorBox'
+        },
+        {
+          text: 'Order in the court! ' + lastRoundOneData.judge_question,
+          sharp: false, rate: 0.92, pitch: 0.78, highlightId: 'judgeBox'
+        }
+      ]);
+    }
+
+    function speakVerdict() {
+      if (!lastVerdictData) return;
+      speakSequence([
+        {
+          text: `The court finds the defendant ${lastVerdictData.verdict}. ${lastVerdictData.judge_remarks} Sentence: ${lastVerdictData.sentence}`,
+          sharp: false, rate: 0.92, pitch: 0.78
+        }
+      ]);
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    // --- Courtroom Flow ---
+    function fillPreset(charge, opening) {
+      document.getElementById('charge').value = charge;
+      document.getElementById('opening').value = opening;
+    }
+
+    function updateMeter(score) {
+      document.getElementById('credText').innerText = score + '%';
+      document.getElementById('credFill').style.width = score + '%';
+    }
+
+    async function startTrial() {
+      const charge = document.getElementById('charge').value.trim();
+      const opening = document.getElementById('opening').value.trim();
+      if (!charge || !opening) return alert('Enter both a charge and your opening statement!');
+
+      playGavel();
+      const btn = document.getElementById('startBtn');
+      btn.disabled = true; btn.innerText = 'Prosecutor is reading your file...';
+
+      try {
+        const res = await fetch('/trial/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ charge, opening_statement: opening })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Error starting trial');
+
+        currentCaseId = data.case_id;
+        lastRoundOneData = data;
+        document.getElementById('caseBadge').innerText = 'CASE #' + data.case_code;
+        document.getElementById('prosecutorText').innerText = data.prosecutor_attack;
+        document.getElementById('judgeText').innerText = data.judge_question;
+        updateMeter(data.credibility_score);
+
+        document.getElementById('step1').classList.add('hidden');
+        document.getElementById('step2').classList.remove('hidden');
+
+        playObjectionSting();
+        setTimeout(speakRoundOne, 350);
+      } catch (e) {
+        alert(e.message);
+      } finally {
+        btn.disabled = false; btn.innerText = '🔨 Enter Courtroom';
+      }
+    }
+
+    async function submitRebuttal() {
+      const rebuttal = document.getElementById('rebuttal').value.trim();
+      if (!rebuttal) return alert('Write your rebuttal before the Judge rules!');
+
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      const btn = document.getElementById('verdictBtn');
+      btn.disabled = true; btn.innerText = 'The Judge is deliberating...';
+
+      try {
+        const res = await fetch('/trial/verdict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ case_id: currentCaseId, user_rebuttal: rebuttal })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Error getting verdict');
+
+        lastVerdictData = data;
+        const isWin = data.verdict === 'NOT GUILTY';
+        const stamp = document.getElementById('verdictStamp');
+        stamp.innerText = data.verdict;
+        stamp.className = 'stamp ' + (isWin ? 'win' : 'lose');
+
+        document.getElementById('finalScoreText').innerText = `Case #${data.case_code} • Jury Credibility: ${data.credibility_score}%`;
+        document.getElementById('judgeRemarks').innerText = data.judge_remarks;
+        document.getElementById('sentenceText').innerText = 'Sentence / Ruling: ' + data.sentence;
+
+        document.getElementById('step2').classList.add('hidden');
+        document.getElementById('step3').classList.remove('hidden');
+
+        playGavel();
+        setTimeout(() => playVerdictSound(isWin), 250);
+        setTimeout(speakVerdict, 750);
+        loadDocket();
+      } catch (e) {
+        alert(e.message);
+      } finally {
+        btn.disabled = false; btn.innerText = '⚡ Deliver Final Rebuttal';
+      }
+    }
+
+    function copyVerdict() {
+      if (!lastVerdictData) return;
+      const text = `⚖️ AI COURTROOM RULING (${lastVerdictData.case_code})\nCharge: "${lastVerdictData.charge}"\nVerdict: ${lastVerdictData.verdict} (${lastVerdictData.credibility_score}% Jury Credibility)\nSentence: ${lastVerdictData.sentence}\n\nTry beating the AI Prosecutor yourself: ${window.location.href}`;
+      navigator.clipboard.writeText(text);
+      const btn = document.getElementById('copyBtn');
+      btn.innerText = '✅ Copied!';
+      setTimeout(() => { btn.innerText = '📋 Share Verdict'; }, 2000);
+    }
+
+    function resetTrial() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      document.getElementById('rebuttal').value = '';
+      document.getElementById('step3').classList.add('hidden');
+      document.getElementById('step1').classList.remove('hidden');
+    }
+
+    async function loadDocket() {
+      const res = await fetch('/cases/recent');
+      const cases = await res.json();
+      const box = document.getElementById('docketList');
+      if (!cases.length) { box.innerHTML = 'No trials completed yet. Be the first!'; return; }
+      box.innerHTML = cases.map(c => `
+        <div class="docket-item">
+          <div>
+            <strong style="color:${c.verdict === 'NOT GUILTY' ? 'var(--green)' : 'var(--red)'}">[${c.verdict}]</strong>
+            <span>${c.charge}</span>
+            <div style="font-size:0.8rem; color:var(--muted); margin-top:3px;">${c.sentence}</div>
+          </div>
+          <button class="upvote-btn" onclick="upvote(${c.id})">👍 ${c.upvotes}</button>
+        </div>
+      `).join('');
+    }
+
+    async function upvote(id) {
+      await fetch(`/cases/${id}/upvote`, { method: 'POST' });
+      loadDocket();
+    }
+
+    loadDocket();
+  </script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+.venv/
+.env
+courtroom.db
+__pycache__/
+.idea/
